@@ -1,0 +1,55 @@
+{
+  "family": "subtitle-localization-api",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "4096",
+  "memory": "8192",
+  "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::ACCOUNT_ID:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "subtitle-api",
+      "image": "ACCOUNT_ID.dkr.ecr.REGION.amazonaws.com/subtitle-localization-api:latest",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 5000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "FLASK_HOST", "value": "0.0.0.0" },
+        { "name": "PORT", "value": "5000" },
+        { "name": "GEMINI_MODEL", "value": "gemini-2.0-flash" },
+        { "name": "WHISPER_MODEL", "value": "base" },
+        { "name": "WHISPER_DEVICE", "value": "cpu" },
+        { "name": "WHISPER_COMPUTE_TYPE", "value": "int8" },
+        { "name": "CORS_ORIGINS", "value": "*" },
+        { "name": "MAX_UPLOAD_SIZE", "value": "104857600" },
+        { "name": "LOG_LEVEL", "value": "INFO" }
+      ],
+      "secrets": [
+        {
+          "name": "GEMINI_API_KEY",
+          "valueFrom": "SECRET_ARN"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/subtitle-localization-api",
+          "awslogs-region": "REGION",
+          "awslogs-stream-prefix": "ecs",
+          "awslogs-create-group": "true"
+        }
+      },
+      "healthCheck": {
+        "command": ["CMD-SHELL", "curl -f http://localhost:5000/api/health || exit 1"],
+        "interval": 30,
+        "timeout": 10,
+        "retries": 3,
+        "startPeriod": 120
+      }
+    }
+  ]
+}
